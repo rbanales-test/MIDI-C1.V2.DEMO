@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>General MIDI Interactive Explorer & Studio Simulator | SAE Institute Mexico & The MIDI Association</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --coursera-blue: #0056D2;
+      --coursera-blue-hover: #00419E;
+      --coursera-blue-soft: #EBF3FF;
+      --canvas-bg: #F5F7FA;
+      --card-bg: #FFFFFF;
+      --border-subtle: #D8DEE6;
+      --text-primary: #1F2937;
+      --text-secondary: #4B5563;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--canvas-bg);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Strict WCAG 2.1 High-Contrast Focus Indicator */
+    *:focus-visible {
+      outline: 3px solid #0056D2 !important;
+      outline-offset: 2px !important;
+    }
+
+    /* Custom Range Sliders with High Contrast & Large Touch Targets */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #CBD5E1;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0056D2;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #00419E;
+      transform: scale(1.08);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0056D2;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    /* Realistic & Accessible Piano Keyboard Layout (15 White Keys: C3 to C5) */
+    .piano-wrapper {
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      height: 204px;
+      width: 100%;
+      min-width: 640px;
+    }
+
+    .white-keys-row {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      height: 100%;
+      gap: 3px;
+    }
+
+    .white-key {
+      position: relative;
+      background: linear-gradient(to bottom, #FFFFFF 0%, #F8FAFC 92%, #E2E8F0 100%);
+      border: 1.5px solid #94A3B8;
+      border-bottom-width: 4px;
+      border-radius: 0 0 8px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 9px;
+      cursor: pointer;
+      transition: background 0.06s ease, transform 0.06s ease;
+      color: #1E293B;
+    }
+
+    .white-key:hover {
+      background: linear-gradient(to bottom, #F1F5F9 0%, #E2E8F0 100%);
+    }
+
+    .white-key.active {
+      background: linear-gradient(to bottom, #DBEAFE 0%, #93C5FD 100%);
+      border-color: #0056D2;
+      border-bottom-width: 2px;
+      transform: translateY(2px);
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      width: 4.3%;
+      height: 59%;
+      background: linear-gradient(to bottom, #334155 0%, #0F172A 88%, #020617 100%);
+      border: 1.5px solid #020617;
+      border-bottom-width: 4px;
+      border-radius: 0 0 6px 6px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 7px;
+      cursor: pointer;
+      color: #F8FAFC;
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.35);
+      transition: background 0.06s ease, transform 0.06s ease;
+    }
+
+    .black-key:hover {
+      background: linear-gradient(to bottom, #475569 0%, #1E293B 100%);
+    }
+
+    .black-key.active {
+      background: linear-gradient(to bottom, #0056D2 0%, #003A8C 100%);
+      border-color: #93C5FD;
+      border-bottom-width: 2px;
+      transform: translateY(2px);
+    }
+
+    /* Drum Pad Styling */
+    .drum-pad {
+      transition: transform 0.07s ease, box-shadow 0.07s ease, background-color 0.07s ease;
+    }
+    .drum-pad.active {
+      transform: scale(0.97);
+      background-color: #0056D2 !important;
+      color: #FFFFFF !important;
+      border-color: #003A8C !important;
+    }
+    .drum-pad.active .pad-sub {
+      color: #DBEAFE !important;
+    }
+
+    /* Custom Scrollbar for MIDI Monitor */
+    .monitor-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .monitor-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 8px;
+    }
+    .monitor-scroll::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 8px;
+    }
+    .monitor-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748B;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6">
+  <!-- Main Application Landmark -->
+  <main class="max-w-6xl mx-auto bg-white border border-[#D8DEE6] rounded-xl shadow-sm overflow-hidden" aria-labelledby="app-title">
+    
+    <!-- Top Header Bar (Coursera Clean Light Aesthetic) -->
+    <header class="bg-white border-b border-[#D8DEE6] px-4 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#EBF3FF] text-[#0056D2] border border-[#BFDBFE]">
+            Coursera Plugin · WCAG 2.1
+          </span>
+          <span class="text-xs font-medium text-[#4B5563]">
+            The MIDI Association &amp; SAE Institute Mexico
+          </span>
+        </div>
+        <h1 id="app-title" class="text-lg sm:text-xl font-bold text-[#1F2937] tracking-tight" data-i18n="appTitle">
+          General MIDI Interactive Explorer &amp; Studio Simulator
+        </h1>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-0.5" data-i18n="appSubtitle">
+          Play notes, shape MIDI controllers in real time, and inspect live Binary &amp; Hexadecimal message anatomy.
+        </p>
+      </div>
+
+      <!-- Global Controls: Language Switch + Spacebar Audio Toggle -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Language Toggle (EN / ES) -->
+        <div class="inline-flex rounded-lg border border-[#D8DEE6] bg-[#F5F7FA] p-1" role="group" aria-label="Interface Language">
+          <button
+            type="button"
+            id="lang-en"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#0056D2] text-white transition"
+            aria-pressed="true"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            id="lang-es"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md text-[#374151] hover:bg-white transition"
+            aria-pressed="false"
+          >
+            ES
+          </button>
+        </div>
+
+        <!-- Audio Engine Toggle (Spacebar Shortcut) -->
+        <button
+          type="button"
+          id="audio-toggle-btn"
+          aria-pressed="true"
+          class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm border transition shadow-sm bg-[#0056D2] hover:bg-[#00419E] text-white border-[#00419E]"
+        >
+          <span id="audio-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-300 ring-2 ring-emerald-200/50" aria-hidden="true"></span>
+          <span id="audio-toggle-label">Audio: ON (Spacebar)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Screen Reader Live Region for WCAG 2.1 Status Announcements -->
+    <div id="sr-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Main Interactive Workspace -->
+    <div class="p-4 sm:p-6 space-y-6 bg-[#F5F7FA]">
+      
+      <!-- ROW 1: Channel, Program Change & Real-Time Malleable MIDI Controllers -->
+      <section aria-labelledby="controls-heading" class="bg-white border border-[#D8DEE6] rounded-xl p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 mb-4 border-b border-[#E5E7EB]">
+          <div>
+            <h2 id="controls-heading" class="text-sm sm:text-base font-bold text-[#1F2937]" data-i18n="controlsHeading">
+              1. MIDI Channel, Program Change &amp; Malleable Controllers
+            </h2>
+            <p class="text-xs text-[#4B5563]" data-i18n="controlsSub">
+              Adjusting controls transmits real-time Channel Voice messages and shapes the synthesized sound.
+            </p>
+          </div>
+          <div id="channel-mode-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3FF] text-[#0056D2] border border-[#BFDBFE]">
+            <span data-i18n="melodicModeBadge">Channel 1 · Melodic Mode (GM1)</span>
+          </div>
+        </div>
+
+        <!-- Top Selectors: MIDI Channel + GM Program Change + Sustain Pedal -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5">
+          <!-- MIDI Channel Selector (1–16) -->
+          <div class="md:col-span-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+            <label for="midi-channel-select" class="block text-xs font-bold uppercase tracking-wider text-[#374151] mb-1.5" data-i18n="labelChannel">
+              MIDI Channel (1–16)
+            </label>
+            <select
+              id="midi-channel-select"
+              class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-medium text-[#1F2937] focus:border-[#0056D2]"
+            >
+              <!-- Populated by JS -->
+            </select>
+            <p class="text-[11px] text-[#4B5563] mt-1.5" data-i18n="hintChannel">
+              Select <strong>Channel 10</strong> to switch automatically to the General MIDI Percussion Map.
+            </p>
+          </div>
+
+          <!-- GM Program Change Selector -->
+          <div class="md:col-span-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+            <label for="gm-program-select" class="block text-xs font-bold uppercase tracking-wider text-[#374151] mb-1.5" data-i18n="labelProgram">
+              General MIDI Program Change (Patch)
+            </label>
+            <select
+              id="gm-program-select"
+              class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-medium text-[#1F2937] focus:border-[#0056D2]"
+            >
+              <!-- Populated by JS -->
+            </select>
+            <p id="program-hint-text" class="text-[11px] text-[#4B5563] mt-1.5" data-i18n="hintProgram">
+              Program Change selects the instrument timbre; a Note On message triggers sound.
+            </p>
+          </div>
+
+          <!-- Sustain Pedal (CC 64) Toggle -->
+          <div class="md:col-span-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 flex flex-col justify-between">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-[#374151] mb-1.5" data-i18n="labelSustain">
+                Sustain Pedal (CC 64)
+              </span>
+              <button
+                type="button"
+                id="sustain-btn"
+                aria-pressed="false"
+                class="w-full py-2 px-3 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-sm font-semibold text-[#1F2937] flex items-center justify-between transition"
+              >
+                <span id="sustain-state-text">OFF (Val: 0)</span>
+                <span id="sustain-indicator" class="w-3 h-3 rounded-full bg-slate-300" aria-hidden="true"></span>
+              </button>
+            </div>
+            <p class="text-[11px] text-[#4B5563] mt-1.5" data-i18n="hintSustain">
+              0–63 = Released · 64–127 = Held
+            </p>
+          </div>
+        </div>
+
+        <!-- Four Continuous Sliders: Velocity, Pitch Bend, Modulation (CC 1), Timbre/Filter (CC 74) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Velocity (Note On) -->
+          <div class="border border-[#E2E8F0] rounded-lg p-3 bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <label for="velocity-slider" class="text-xs font-bold text-[#1F2937]" data-i18n="labelVelocity">
+                Note On Velocity
+              </label>
+              <span id="velocity-val" class="mono text-xs font-semibold px-2 py-0.5 rounded bg-[#EBF3FF] text-[#0056D2]">
+                100 (0x64)
+              </span>
+            </div>
+            <input type="range" id="velocity-slider" min="1" max="127" value="100" />
+            <div class="flex justify-between text-[11px] text-[#4B5563] mt-1.5">
+              <span data-i18n="velSoft">1 (Soft)</span>
+              <span data-i18n="velLoud">127 (Hard)</span>
+            </div>
+          </div>
+
+          <!-- Pitch Bend (14-bit) -->
+          <div class="border border-[#E2E8F0] rounded-lg p-3 bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <label for="pitchbend-slider" class="text-xs font-bold text-[#1F2937]" data-i18n="labelPitchBend">
+                Pitch Bend (14-Bit)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span id="pitchbend-val" class="mono text-xs font-semibold px-2 py-0.5 rounded bg-[#EBF3FF] text-[#0056D2]">
+                  0
+                </span>
+                <button
+                  type="button"
+                  id="pitchbend-reset"
+                  class="text-[11px] font-semibold px-2 py-0.5 rounded border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#374151]"
+                  title="Center Pitch Bend to 0"
+                  data-i18n="btnCenter"
+                >
+                  Center
+                </button>
+              </div>
+            </div>
+            <input type="range" id="pitchbend-slider" min="-8192" max="8191" value="0" />
+            <div class="flex justify-between text-[11px] text-[#4B5563] mt-1.5">
+              <span>-8192 (-2 st)</span>
+              <span>0</span>
+              <span>+8191 (+2 st)</span>
+            </div>
+          </div>
+
+          <!-- Modulation Wheel (CC 1) -->
+          <div class="border border-[#E2E8F0] rounded-lg p-3 bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <label for="modwheel-slider" class="text-xs font-bold text-[#1F2937]" data-i18n="labelModWheel">
+                Mod Wheel (CC 1)
+              </label>
+              <span id="modwheel-val" class="mono text-xs font-semibold px-2 py-0.5 rounded bg-[#EBF3FF] text-[#0056D2]">
+                0 (0x00)
+              </span>
+            </div>
+            <input type="range" id="modwheel-slider" min="0" max="127" value="0" />
+            <div class="flex justify-between text-[11px] text-[#4B5563] mt-1.5">
+              <span data-i18n="modOff">0 (No Vibrato)</span>
+              <span data-i18n="modMax">127 (Deep LFO)</span>
+            </div>
+          </div>
+
+          <!-- Timbre / Brightness (CC 74) -->
+          <div class="border border-[#E2E8F0] rounded-lg p-3 bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <label for="timbre-slider" class="text-xs font-bold text-[#1F2937]" data-i18n="labelTimbre">
+                Timbre / Filter (CC 74)
+              </label>
+              <span id="timbre-val" class="mono text-xs font-semibold px-2 py-0.5 rounded bg-[#EBF3FF] text-[#0056D2]">
+                96 (0x60)
+              </span>
+            </div>
+            <input type="range" id="timbre-slider" min="0" max="127" value="96" />
+            <div class="flex justify-between text-[11px] text-[#4B5563] mt-1.5">
+              <span data-i18n="timbreDark">0 (Warm/Dark)</span>
+              <span data-i18n="timbreBright">127 (Bright)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 2: Playable 2-Octave Two-Row QWERTY Keyboard OR Channel 10 General MIDI Percussion Pads -->
+      <section aria-labelledby="performance-heading" class="bg-white border border-[#D8DEE6] rounded-xl p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 mb-4 border-b border-[#E5E7EB]">
+          <div>
+            <h2 id="performance-heading" class="text-sm sm:text-base font-bold text-[#1F2937]" data-i18n="perfHeading">
+              2. Interactive Two-Row QWERTY Controller (C3–C5 · 25 Keys)
+            </h2>
+            <p id="perf-instructions" class="text-xs text-[#4B5563] mt-0.5" data-i18n="perfSubMelodic">
+              <strong>Lower Octave:</strong> <code>Z–M</code> (white) &amp; <code>S, D, G, H, J</code> (black) · <strong>Upper Octave:</strong> <code>Q–I</code> (white) &amp; <code>2, 3, 5, 6, 7</code> (black).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+            <!-- Octave Shift Control (-1 / 0 / +1) -->
+            <div id="octave-shift-group" class="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-0.5" role="group" aria-label="Octave Shift">
+              <button
+                type="button"
+                id="oct-down-btn"
+                class="px-2.5 py-1 rounded-md text-xs font-semibold text-[#374151] hover:bg-white transition"
+                title="Shift down 1 octave"
+              >
+                -1 Oct
+              </button>
+              <span id="oct-display" class="mono px-2.5 py-1 text-xs font-bold text-[#0056D2]">
+                Oct 0 (C3–C5)
+              </span>
+              <button
+                type="button"
+                id="oct-up-btn"
+                class="px-2.5 py-1 rounded-md text-xs font-semibold text-[#374151] hover:bg-white transition"
+                title="Shift up 1 octave"
+              >
+                +1 Oct
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="panic-btn"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#FEE2E2] hover:border-red-300 hover:text-red-800 text-[#374151] transition"
+              data-i18n="btnPanic"
+            >
+              All Notes Off (CC 123)
+            </button>
+          </div>
+        </div>
+
+        <!-- Melodic 2-Octave Keyboard Container (Visible on Channels 1-9, 11-16) -->
+        <div id="keyboard-container" class="overflow-x-auto pb-2">
+          <div class="piano-wrapper" id="piano-keyboard" role="group" aria-label="Two-Octave MIDI Keyboard">
+            <!-- Keys generated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Channel 10 GM Percussion Map Container (Visible when Channel 10 is active) -->
+        <div id="drum-container" class="hidden" role="group" aria-label="Channel 10 General MIDI Percussion Map">
+          <div class="mb-3 p-3 rounded-lg bg-[#EBF3FF] border border-[#BFDBFE] text-xs text-[#1E3A8A]" data-i18n="drumBanner">
+            <strong>Channel 10 Active (GM Percussion Map):</strong> On Channel 10, MIDI Note Numbers trigger specific drum &amp; percussion instruments using the lower QWERTY row (<code>Z, X, C, V, B, N, M</code> &amp; <code>S, D, G, H, J</code>).
+          </div>
+          <div id="drum-pads-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <!-- Drum pads generated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 3: Live MIDI Monitor & 3-Byte Binary / Hexadecimal Anatomy Inspector -->
+      <section aria-labelledby="monitor-heading" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left 5 Cols: Latest Message Byte Anatomy Card -->
+        <div class="lg:col-span-5 bg-white border border-[#D8DEE6] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#E5E7EB]">
+              <h2 id="monitor-heading" class="text-sm sm:text-base font-bold text-[#1F2937]" data-i18n="anatomyHeading">
+                3. Live Message Byte Anatomy
+              </h2>
+              <span class="mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                MIDI 1.0
+              </span>
+            </div>
+            <p class="text-xs text-[#4B5563] mb-3" data-i18n="anatomySub">
+              Inspect how your last action translates into Status Bytes (leading bit <strong>1</strong>) and Data Bytes (leading bit <strong>0</strong>).
+            </p>
+
+            <!-- Dynamic Byte Anatomy Breakdown -->
+            <div id="byte-anatomy-card" class="space-y-2.5">
+              <!-- Populated on every MIDI event -->
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-[#E5E7EB] text-[11px] text-[#4B5563] flex items-center justify-between">
+            <span data-i18n="legendStatus"><strong>1xxx xxxx</strong> = Status (128–255)</span>
+            <span data-i18n="legendData"><strong>0xxx xxxx</strong> = Data (0–127)</span>
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Scrolling Real-Time MIDI Monitor Log -->
+        <div class="lg:col-span-7 bg-white border border-[#D8DEE6] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#E5E7EB]">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-[#1F2937]" data-i18n="logHeading">
+                4. Real-Time MIDI Monitor
+              </h2>
+              <p class="text-xs text-[#4B5563]" data-i18n="logSub">
+                Live stream showing musical meaning, decimal values, and hexadecimal bytes.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="clear-log-btn"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#374151] transition"
+              data-i18n="btnClearLog"
+            >
+              Clear Log
+            </button>
+          </div>
+
+          <div
+            id="midi-log-container"
+            class="monitor-scroll flex-1 min-h-[220px] max-h-[280px] overflow-y-auto border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] divide-y divide-[#E2E8F0]"
+            role="log"
+            aria-label="Live MIDI Message Log"
+          >
+            <!-- Log entries appended dynamically -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * General MIDI Interactive Explorer & Studio Simulator (WCAG 2.1 Compliant)
+     * Developed for Course 1: MIDI Basics (The MIDI Association & SAE Institute Mexico)
+     */
+
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (EN / ES)
+    // =========================================================================
+    const I18N = {
+      en: {
+        appTitle: "General MIDI Interactive Explorer & Studio Simulator",
+        appSubtitle: "Play notes, shape MIDI controllers in real time, and inspect live Binary & Hexadecimal message anatomy.",
+        audioOn: "Audio: ON (Spacebar)",
+        audioOff: "Audio: OFF (Spacebar)",
+        controlsHeading: "1. MIDI Channel, Program Change & Malleable Controllers",
+        controlsSub: "Adjusting controls transmits real-time Channel Voice messages and shapes the synthesized sound.",
+        melodicModeBadge: "Channel {ch} · Melodic Mode (GM1)",
+        percussionModeBadge: "Channel 10 · GM Percussion Map",
+        labelChannel: "MIDI Channel (1–16)",
+        hintChannel: "Select <strong>Channel 10</strong> to switch automatically to the General MIDI Percussion Map.",
+        labelProgram: "General MIDI Program Change (Patch)",
+        hintProgram: "Program Change selects the instrument timbre; a Note On message triggers sound.",
+        hintProgramCh10: "On Channel 10, Program Change selects the GM Drum Kit (Standard Kit #1 active).",
+        labelSustain: "Sustain Pedal (CC 64)",
+        hintSustain: "0–63 = Released · 64–127 = Held",
+        labelVelocity: "Note On Velocity",
+        velSoft: "1 (Soft)",
+        velLoud: "127 (Hard)",
+        labelPitchBend: "Pitch Bend (14-Bit)",
+        btnCenter: "Center",
+        labelModWheel: "Mod Wheel (CC 1)",
+        modOff: "0 (No Vibrato)",
+        modMax: "127 (Deep LFO)",
+        labelTimbre: "Timbre / Filter (CC 74)",
+        timbreDark: "0 (Warm/Dark)",
+        timbreBright: "127 (Bright)",
+        perfHeading: "2. Interactive Two-Row QWERTY Controller (25 Keys)",
+        perfSubMelodic: "<strong>Lower Octave:</strong> <code>Z–M</code> (white) &amp; <code>S, D, G, H, J</code> (black) · <strong>Upper Octave:</strong> <code>Q–I</code> (white) &amp; <code>2, 3, 5, 6, 7</code> (black).",
+        perfSubDrum: "Click/tap drum pads or press keys <strong>Z, X, C, V, B, N, M</strong> &amp; <strong>S, D, G, H, J</strong> to trigger Channel 10 GM percussion.",
+        btnPanic: "All Notes Off (CC 123)",
+        drumBanner: "<strong>Channel 10 Active (GM Percussion Map):</strong> On Channel 10, MIDI Note Numbers trigger specific drum &amp; percussion instruments instead of pitched notes.",
+        anatomyHeading: "3. Live Message Byte Anatomy",
+        anatomySub: "Inspect how your last action translates into Status Bytes (leading bit <strong>1</strong>) and Data Bytes (leading bit <strong>0</strong>).",
+        legendStatus: "<strong>1xxx xxxx</strong> = Status (128–255)",
+        legendData: "<strong>0xxx xxxx</strong> = Data (0–127)",
+        logHeading: "4. Real-Time MIDI Monitor",
+        logSub: "Live stream showing musical meaning, decimal values, and hexadecimal bytes.",
+        btnClearLog: "Clear Log",
+        byteStatusLabel: "Byte 1 · Status Byte",
+        byteData1Label: "Byte 2 · Data Byte 1",
+        byteData2Label: "Byte 3 · Data Byte 2",
+        highNibble: "High Nibble (Type)",
+        lowNibble: "Low Nibble (Ch)",
+        dataValue: "7-Bit Data Value",
+        logCleared: "MIDI Monitor log cleared. Play a note or move a control to inspect messages."
+      },
+      es: {
+        appTitle: "Explorador Interactivo General MIDI y Simulador de Estudio",
+        appSubtitle: "Toca notas, moldea controladores MIDI en tiempo real e inspecciona la anatomía Binaria y Hexadecimal.",
+        audioOn: "Audio: ENCENDIDO (Barra Espaciadora)",
+        audioOff: "Audio: APAGADO (Barra Espaciadora)",
+        controlsHeading: "1. Canal MIDI, Program Change y Controladores Maleables",
+        controlsSub: "Mover los controles transmite mensajes de Voz de Canal en tiempo real y moldea el sonido sintetizado.",
+        melodicModeBadge: "Canal {ch} · Modo Melódico (GM1)",
+        percussionModeBadge: "Canal 10 · Mapa de Percusión GM",
+        labelChannel: "Canal MIDI (1–16)",
+        hintChannel: "Selecciona el <strong>Canal 10</strong> para cambiar automáticamente al Mapa de Percusión General MIDI.",
+        labelProgram: "General MIDI Program Change (Sonido)",
+        hintProgram: "Program Change selecciona el timbre; un mensaje Note On dispara el sonido.",
+        hintProgramCh10: "En el Canal 10, Program Change selecciona el Kit de Batería GM (Kit Estándar #1 activo).",
+        labelSustain: "Pedal de Sustain (CC 64)",
+        hintSustain: "0–63 = Suelto · 64–127 = Pisado",
+        labelVelocity: "Velocity de Note On",
+        velSoft: "1 (Suave)",
+        velLoud: "127 (Fuerte)",
+        labelPitchBend: "Pitch Bend (14 Bits)",
+        btnCenter: "Centrar",
+        labelModWheel: "Rueda de Modulación (CC 1)",
+        modOff: "0 (Sin Vibrato)",
+        modMax: "127 (LFO Profundo)",
+        labelTimbre: "Timbre / Filtro (CC 74)",
+        timbreDark: "0 (Cálido/Opaco)",
+        timbreBright: "127 (Brillante)",
+        perfHeading: "2. Superficie de Control QWERTY de Doble Fila (25 Teclas)",
+        perfSubMelodic: "<strong>Octava Grave:</strong> <code>Z–M</code> (blancas) y <code>S, D, G, H, J</code> (negras) · <strong>Octava Aguda:</strong> <code>Q–I</code> (blancas) y <code>2, 3, 5, 6, 7</code> (negras).",
+        perfSubDrum: "Haz clic/toca los pads o presiona las teclas <strong>Z, X, C, V, B, N, M</strong> y <strong>S, D, G, H, J</strong> para disparar percusión GM en el Canal 10.",
+        btnPanic: "All Notes Off (CC 123)",
+        drumBanner: "<strong>Canal 10 Activo (Mapa de Percusión GM):</strong> En el Canal 10, los números de nota disparan instrumentos específicos de percusión en lugar de notas melódicas.",
+        anatomyHeading: "3. Anatomía en Vivo del Mensaje (Bytes)",
+        anatomySub: "Observa cómo tu última acción se traduce en Bytes de Estado (bit inicial <strong>1</strong>) y Bytes de Datos (bit inicial <strong>0</strong>).",
+        legendStatus: "<strong>1xxx xxxx</strong> = Estado (128–255)",
+        legendData: "<strong>0xxx xxxx</strong> = Datos (0–127)",
+        logHeading: "4. Monitor MIDI en Tiempo Real",
+        logSub: "Flujo en vivo con significado musical, valores decimales y bytes hexadecimales.",
+        btnClearLog: "Limpiar Registro",
+        byteStatusLabel: "Byte 1 · Byte de Estado",
+        byteData1Label: "Byte 2 · Byte de Datos 1",
+        byteData2Label: "Byte 3 · Byte de Datos 2",
+        highNibble: "Nibble Izq. (Tipo)",
+        lowNibble: "Nibble Der. (Canal)",
+        dataValue: "Valor de Datos (7 Bits)",
+        logCleared: "Registro del Monitor MIDI limpio. Toca una nota o mueve un control para inspeccionar mensajes."
+      }
+    };
+
+    // =========================================================================
+    // 2. CURATED GENERAL MIDI 1 PROGRAMS & CHANNEL 10 PERCUSSION MAP
+    // =========================================================================
+    const GM_PROGRAMS = [
+      { prog1: 1,  prog0: 0,  family: "Piano",        name: "Acoustic Grand Piano",   wave: "triangle", subWave: "sine",     attack: 0.01, decay: 0.5, sustain: 0.25, release: 0.35, baseCutoff: 2400 },
+      { prog1: 5,  prog0: 4,  family: "Piano",        name: "Electric Piano 1",       wave: "sine",     subWave: "triangle", attack: 0.01, decay: 0.6, sustain: 0.3,  release: 0.4,  baseCutoff: 1900 },
+      { prog1: 17, prog0: 16, family: "Organ",        name: "Drawbar Organ",          wave: "sine",     subWave: "square",   attack: 0.02, decay: 0.1, sustain: 0.85, release: 0.12, baseCutoff: 2800 },
+      { prog1: 25, prog0: 24, family: "Guitar",       name: "Acoustic Guitar (Nylon)",wave: "triangle", subWave: "sawtooth", attack: 0.01, decay: 0.4, sustain: 0.15, release: 0.25, baseCutoff: 1700 },
+      { prog1: 34, prog0: 33, family: "Bass",         name: "Electric Bass (Finger)", wave: "sawtooth", subWave: "triangle", attack: 0.01, decay: 0.35,sustain: 0.45, release: 0.2,  baseCutoff: 1100 },
+      { prog1: 49, prog0: 48, family: "Strings",      name: "String Ensemble 1",      wave: "sawtooth", subWave: "sawtooth", attack: 0.22, decay: 0.3, sustain: 0.8,  release: 0.55, baseCutoff: 2200 },
+      { prog1: 63, prog0: 62, family: "Synth Brass",  name: "Synth Brass 1",          wave: "sawtooth", subWave: "square",   attack: 0.06, decay: 0.25,sustain: 0.7,  release: 0.25, baseCutoff: 3000 },
+      { prog1: 81, prog0: 80, family: "Synth Lead",   name: "Lead 1 (Square)",        wave: "square",   subWave: "sawtooth", attack: 0.01, decay: 0.15,sustain: 0.75, release: 0.18, baseCutoff: 3400 },
+      { prog1: 89, prog0: 88, family: "Synth Pad",    name: "Pad 1 (New Age)",        wave: "sine",     subWave: "triangle", attack: 0.35, decay: 0.4, sustain: 0.85, release: 0.75, baseCutoff: 1800 }
+    ];
+
+    const GM_DRUMS = [
+      { note: 36, keyHint: "Z", code: "KeyZ", name: "Acoustic Bass Drum (Kick)", esName: "Bombo Acústico (Kick)", type: "kick" },
+      { note: 38, keyHint: "X", code: "KeyX", name: "Acoustic Snare",            esName: "Tarola Acústica (Snare)", type: "snare" },
+      { note: 42, keyHint: "C", code: "KeyC", name: "Closed Hi-Hat",             esName: "Hi-Hat Cerrado", type: "hihat-closed" },
+      { note: 46, keyHint: "V", code: "KeyV", name: "Open Hi-Hat",               esName: "Hi-Hat Abierto", type: "hihat-open" },
+      { note: 45, keyHint: "B", code: "KeyB", name: "Low Tom",                   esName: "Tom Grave", type: "tom" },
+      { note: 47, keyHint: "N", code: "KeyN", name: "Low-Mid Tom",               esName: "Tom Medio-Grave", type: "tom" },
+      { note: 48, keyHint: "M", code: "KeyM", name: "Hi-Mid Tom",                esName: "Tom Medio-Agudo", type: "tom" },
+      { note: 39, keyHint: "S", code: "KeyS", name: "Hand Clap",                 esName: "Palmada (Hand Clap)", type: "snare" },
+      { note: 49, keyHint: "D", code: "KeyD", name: "Crash Cymbal 1",            esName: "Platillo Crash 1", type: "crash" },
+      { note: 51, keyHint: "G", code: "KeyG", name: "Ride Cymbal 1",             esName: "Platillo Ride 1", type: "hihat-open" },
+      { note: 56, keyHint: "H", code: "KeyH", name: "Cowbell",                   esName: "Cencerro (Cowbell)", type: "tom" },
+      { note: 54, keyHint: "J", code: "KeyJ", name: "Tambourine",                esName: "Pandereta (Tambourine)", type: "hihat-closed" }
+    ];
+
+    // Two-Row Tracker-Style QWERTY Layout (25 Keys: C3 to C5 by default, mapped by physical e.code)
+    // Lower row: Z X C V B N M (white) + S D G H J (black)
+    // Upper row: Q W E R T Y U I (white) + 2 3 5 6 7 (black)
+    const KEYBOARD_LAYOUT = [
+      // Lower Octave (semitone offsets 0..11 from base C3=48)
+      { offset: 0,  pitchClass: "C",  isBlack: false, keyChar: "Z", code: "KeyZ", row: "lower" },
+      { offset: 1,  pitchClass: "C#", isBlack: true,  keyChar: "S", code: "KeyS", row: "lower", leftPct: 4.5 },
+      { offset: 2,  pitchClass: "D",  isBlack: false, keyChar: "X", code: "KeyX", row: "lower" },
+      { offset: 3,  pitchClass: "D#", isBlack: true,  keyChar: "D", code: "KeyD", row: "lower", leftPct: 11.2 },
+      { offset: 4,  pitchClass: "E",  isBlack: false, keyChar: "C", code: "KeyC", row: "lower" },
+      { offset: 5,  pitchClass: "F",  isBlack: false, keyChar: "V", code: "KeyV", row: "lower" },
+      { offset: 6,  pitchClass: "F#", isBlack: true,  keyChar: "G", code: "KeyG", row: "lower", leftPct: 24.5 },
+      { offset: 7,  pitchClass: "G",  isBlack: false, keyChar: "B", code: "KeyB", row: "lower" },
+      { offset: 8,  pitchClass: "G#", isBlack: true,  keyChar: "H", code: "KeyH", row: "lower", leftPct: 31.2 },
+      { offset: 9,  pitchClass: "A",  isBlack: false, keyChar: "N", code: "KeyN", row: "lower" },
+      { offset: 10, pitchClass: "A#", isBlack: true,  keyChar: "J", code: "KeyJ", row: "lower", leftPct: 37.9 },
+      { offset: 11, pitchClass: "B",  isBlack: false, keyChar: "M", code: "KeyM", row: "lower" },
+      // Upper Octave (semitone offsets 12..24)
+      { offset: 12, pitchClass: "C",  isBlack: false, keyChar: "Q", code: "KeyQ", row: "upper" },
+      { offset: 13, pitchClass: "C#", isBlack: true,  keyChar: "2", code: "Digit2", row: "upper", leftPct: 51.2 },
+      { offset: 14, pitchClass: "D",  isBlack: false, keyChar: "W", code: "KeyW", row: "upper" },
+      { offset: 15, pitchClass: "D#", isBlack: true,  keyChar: "3", code: "Digit3", row: "upper", leftPct: 57.9 },
+      { offset: 16, pitchClass: "E",  isBlack: false, keyChar: "E", code: "KeyE", row: "upper" },
+      { offset: 17, pitchClass: "F",  isBlack: false, keyChar: "R", code: "KeyR", row: "upper" },
+      { offset: 18, pitchClass: "F#", isBlack: true,  keyChar: "5", code: "Digit5", row: "upper", leftPct: 71.2 },
+      { offset: 19, pitchClass: "G",  isBlack: false, keyChar: "T", code: "KeyT", row: "upper" },
+      { offset: 20, pitchClass: "G#", isBlack: true,  keyChar: "6", code: "Digit6", row: "upper", leftPct: 77.9 },
+      { offset: 21, pitchClass: "A",  isBlack: false, keyChar: "Y", code: "KeyY", row: "upper" },
+      { offset: 22, pitchClass: "A#", isBlack: true,  keyChar: "7", code: "Digit7", row: "upper", leftPct: 84.5 },
+      { offset: 23, pitchClass: "B",  isBlack: false, keyChar: "U", code: "KeyU", row: "upper" },
+      { offset: 24, pitchClass: "C",  isBlack: false, keyChar: "I", code: "KeyI", row: "upper" }
+    ];
+
+    function getActiveKeyboardNotes() {
+      const baseNote = 48 + state.octaveShift * 12; // 48 = C3 when octaveShift = 0
+      return KEYBOARD_LAYOUT.map((k) => {
+        const note = baseNote + k.offset;
+        const octaveNum = Math.floor(note / 12) - 1;
+        return {
+          ...k,
+          note,
+          name: `${k.pitchClass}${octaveNum}`,
+          isMiddleC: note === 60
+        };
+      });
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & WEB AUDIO SYNTHESIS ENGINE
+    // =========================================================================
+    const state = {
+      lang: "en",
+      audioEnabled: true,
+      channel: 1, // 1–16 (10 = GM Percussion)
+      octaveShift: 0, // -1 (C2-C4), 0 (C3-C5), +1 (C4-C6)
+      programIndex: 0,
+      velocity: 100,
+      pitchBend: 0, // -8192 to +8191
+      modWheel: 0,  // CC 1 (0–127)
+      timbre: 96,   // CC 74 (0–127)
+      sustain: false, // CC 64
+      activeVoices: new Map(), // note -> voiceObj
+      sustainedNotes: new Set()
+    };
+
+    let audioCtx = null;
+    let masterGain = null;
+    let noiseBuffer = null;
+
+    function ensureAudioContext() {
+      if (!state.audioEnabled) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterGain.connect(audioCtx.destination);
+
+        // Pre-generate white noise buffer for Percussion synthesis
+        const bufferSize = audioCtx.sampleRate * 1.5;
+        noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function midiNoteToFreq(note) {
+      return 440 * Math.pow(2, (note - 69) / 12);
+    }
+
+    function getPitchBendSemitones() {
+      return (state.pitchBend / 8192) * 2; // +/- 2 semitones standard
+    }
+
+    function startSynthNote(note, velocity) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      // Stop existing voice for same note cleanly
+      if (state.activeVoices.has(note)) {
+        stopSynthNote(note, true);
+      }
+
+      if (state.channel === 10) {
+        triggerDrumSound(note, velocity);
+        return;
+      }
+
+      const patch = GM_PROGRAMS[state.programIndex];
+      const now = ctx.currentTime;
+      const baseFreq = midiNoteToFreq(note);
+      const bendFactor = Math.pow(2, getPitchBendSemitones() / 12);
+
+      // Oscillators
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = patch.wave;
+      osc2.type = patch.subWave;
+      osc1.frequency.setValueAtTime(baseFreq * bendFactor, now);
+      osc2.frequency.setValueAtTime(baseFreq * bendFactor * (patch.family === "Organ" ? 2 : 1.003), now);
+
+      // LFO for Modulation Wheel (CC 1)
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 5.5; // 5.5 Hz vibrato
+      lfoGain.gain.value = (state.modWheel / 127) * 18; // pitch deviation in Hz
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+      lfoGain.connect(osc2.frequency);
+
+      // Low-pass Filter controlled by Velocity + CC 74 (Timbre)
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      const velScale = 0.5 + (velocity / 127) * 0.7;
+      const timbreScale = 0.25 + (state.timbre / 127) * 1.65;
+      const cutoff = Math.min(12000, Math.max(180, patch.baseCutoff * velScale * timbreScale));
+      filter.frequency.setValueAtTime(cutoff, now);
+      filter.Q.value = patch.family === "Synth Lead" || patch.family === "Synth Brass" ? 3.2 : 1.1;
+
+      // Amplitude Envelope (ADSR)
+      const envGain = ctx.createGain();
+      const peakGain = (velocity / 127) * 0.65;
+      envGain.gain.setValueAtTime(0.0001, now);
+      envGain.gain.linearRampToValueAtTime(peakGain, now + patch.attack);
+      envGain.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * patch.sustain), now + patch.attack + patch.decay);
+
+      // Sub oscillator level
+      const osc2Gain = ctx.createGain();
+      osc2Gain.gain.value = 0.35;
+
+      osc1.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(envGain);
+      envGain.connect(masterGain);
+
+      osc1.start(now);
+      osc2.start(now);
+      lfo.start(now);
+
+      state.activeVoices.set(note, {
+        osc1,
+        osc2,
+        lfo,
+        lfoGain,
+        filter,
+        envGain,
+        baseFreq,
+        patch
+      });
+    }
+
+    function stopSynthNote(note, immediate = false) {
+      const voice = state.activeVoices.get(note);
+      if (!voice || !audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const rel = immediate ? 0.03 : voice.patch.release;
+
+      voice.envGain.gain.cancelScheduledValues(now);
+      voice.envGain.gain.setValueAtTime(Math.max(0.0001, voice.envGain.gain.value), now);
+      voice.envGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+
+      setTimeout(() => {
+        try {
+          voice.osc1.stop();
+          voice.osc2.stop();
+          voice.lfo.stop();
+          voice.osc1.disconnect();
+          voice.osc2.disconnect();
+          voice.lfo.disconnect();
+          voice.envGain.disconnect();
+        } catch (_) {}
+      }, (rel + 0.05) * 1000);
+
+      state.activeVoices.delete(note);
+    }
+
+    function updateLiveVoicesPitchAndMod() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const bendFactor = Math.pow(2, getPitchBendSemitones() / 12);
+      const lfoDepth = (state.modWheel / 127) * 18;
+      const timbreScale = 0.25 + (state.timbre / 127) * 1.65;
+
+      state.activeVoices.forEach((voice) => {
+        const targetFreq = voice.baseFreq * bendFactor;
+        voice.osc1.frequency.setTargetAtTime(targetFreq, now, 0.015);
+        voice.osc2.frequency.setTargetAtTime(targetFreq * (voice.patch.family === "Organ" ? 2 : 1.003), now, 0.015);
+        voice.lfoGain.gain.setTargetAtTime(lfoDepth, now, 0.02);
+
+        const velScale = 0.5 + (state.velocity / 127) * 0.7;
+        const cutoff = Math.min(12000, Math.max(180, voice.patch.baseCutoff * velScale * timbreScale));
+        voice.filter.frequency.setTargetAtTime(cutoff, now, 0.02);
+      });
+    }
+
+    function triggerDrumSound(note, velocity) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const amp = (velocity / 127) * 0.85;
+
+      const drum = GM_DRUMS.find(d => d.note === note) || GM_DRUMS[0];
+
+      if (drum.type === "kick") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+        gain.gain.setValueAtTime(amp, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (drum.type === "snare") {
+        // Noise snap + body tone
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 900;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(amp * 0.75, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + 0.23);
+
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.1);
+        oGain.gain.setValueAtTime(amp * 0.6, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(oGain);
+        oGain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (drum.type === "hihat-closed" || drum.type === "hihat-open") {
+        const dur = drum.type === "hihat-closed" ? 0.07 : 0.38;
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 6500;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(amp * 0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      } else if (drum.type === "tom") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.24);
+        gain.gain.setValueAtTime(amp * 0.8, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      } else if (drum.type === "crash") {
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 4800;
+        filter.Q.value = 0.7;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(amp * 0.65, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + 0.88);
+      }
+    }
+
+    function panicAllNotesOff() {
+      Array.from(state.activeVoices.keys()).forEach((note) => stopSynthNote(note, true));
+      state.sustainedNotes.clear();
+      document.querySelectorAll(".white-key.active, .black-key.active, .drum-pad.active").forEach(el => {
+        el.classList.remove("active");
+      });
+      const chNibble = state.channel - 1;
+      emitMidiMessage({
+        typeLabel: "Channel Mode",
+        description: `All Notes Off | Ch ${state.channel} | CC 123 = 0`,
+        bytes: [0xB0 | chNibble, 123, 0],
+        data1Meaning: "Controller #123 (All Notes Off)",
+        data2Meaning: "Value: 0"
+      });
+    }
+
+    // =========================================================================
+    // 4. MIDI MONITOR, BINARY/HEX FORMATTERS & NOTE HANDLERS
+    // =========================================================================
+    function toHex(byteVal) {
+      return "0x" + (byteVal & 0xFF).toString(16).toUpperCase().padStart(2, "0");
+    }
+
+    function toBinNibbles(byteVal) {
+      const bin = (byteVal & 0xFF).toString(2).padStart(8, "0");
+      return {
+        high: bin.slice(0, 4),
+        low: bin.slice(4, 8),
+        leadingBit: bin[0]
+      };
+    }
+
+    function announceToScreenReader(text) {
+      const region = document.getElementById("sr-live-region");
+      if (region) {
+        region.textContent = "";
+        setTimeout(() => {
+          region.textContent = text;
+        }, 20);
+      }
+    }
+
+    function emitMidiMessage({ typeLabel, description, bytes, data1Meaning, data2Meaning }) {
+      const t = I18N[state.lang];
+      const anatomyCard = document.getElementById("byte-anatomy-card");
+
+      if (anatomyCard && bytes && bytes.length > 0) {
+        const statusByte = bytes[0];
+        const sBin = toBinNibbles(statusByte);
+        const chNum = (statusByte & 0x0F) + 1;
+
+        let html = `
+          <div class="p-2.5 rounded-lg border border-blue-200 bg-[#EBF3FF]/70">
+            <div class="flex items-center justify-between text-xs font-bold text-[#0056D2] mb-1">
+              <span>${t.byteStatusLabel}</span>
+              <span class="mono">${toHex(statusByte)} (${statusByte})</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="mono px-2 py-0.5 rounded bg-white border border-blue-200 text-[#1E3A8A]">
+                <strong class="text-[#0056D2]">${sBin.leadingBit}</strong>${sBin.high.slice(1)} ${sBin.low}
+              </span>
+              <span class="text-[#1F2937] font-medium">
+                ${t.highNibble}: <strong>${typeLabel}</strong> · ${t.lowNibble}: <strong>Ch ${chNum}</strong>
+              </span>
+            </div>
+          </div>
+        `;
+
+        if (bytes.length >= 2) {
+          const d1 = bytes[1];
+          const d1Bin = toBinNibbles(d1);
+          html += `
+            <div class="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div class="flex items-center justify-between text-xs font-bold text-[#374151] mb-1">
+                <span>${t.byteData1Label}</span>
+                <span class="mono">${toHex(d1)} (${d1})</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                  <strong class="text-emerald-700">${d1Bin.leadingBit}</strong>${d1Bin.high.slice(1)} ${d1Bin.low}
+                </span>
+                <span class="text-[#4B5563]">${data1Meaning || t.dataValue}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (bytes.length >= 3) {
+          const d2 = bytes[2];
+          const d2Bin = toBinNibbles(d2);
+          html += `
+            <div class="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div class="flex items-center justify-between text-xs font-bold text-[#374151] mb-1">
+                <span>${t.byteData2Label}</span>
+                <span class="mono">${toHex(d2)} (${d2})</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                  <strong class="text-emerald-700">${d2Bin.leadingBit}</strong>${d2Bin.high.slice(1)} ${d2Bin.low}
+                </span>
+                <span class="text-[#4B5563]">${data2Meaning || t.dataValue}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        anatomyCard.innerHTML = html;
+      }
+
+      const logContainer = document.getElementById("midi-log-container");
+      if (logContainer) {
+        const placeholder = logContainer.querySelector(".log-placeholder");
+        if (placeholder) placeholder.remove();
+
+        const hexStr = bytes.map(toHex).join(" ");
+        const row = document.createElement("div");
+        row.className = "px-3 py-2 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 bg-white hover:bg-[#F8FAFC]";
+        row.innerHTML = `
+          <span class="font-medium text-[#1F2937]">${description}</span>
+          <span class="mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-[#0056D2] self-start sm:self-auto shrink-0">${hexStr}</span>
+        `;
+        logContainer.prepend(row);
+
+        while (logContainer.children.length > 40) {
+          logContainer.removeChild(logContainer.lastChild);
+        }
+      }
+
+      announceToScreenReader(description);
+    }
+
+    function handleNoteOn(note) {
+      const keyEl = document.querySelector(`[data-note="${note}"]`);
+      if (keyEl) keyEl.classList.add("active");
+
+      state.sustainedNotes.delete(note);
+      startSynthNote(note, state.velocity);
+
+      const chNibble = state.channel - 1;
+      const activeNotes = getActiveKeyboardNotes();
+      const noteInfo = activeNotes.find(k => k.note === note);
+      const drumInfo = GM_DRUMS.find(d => d.note === note);
+
+      let noteLabel = noteInfo ? `${noteInfo.name}${noteInfo.isMiddleC ? " / Middle C" : ""}` : `Note ${note}`;
+      if (state.channel === 10 && drumInfo) {
+        noteLabel = state.lang === "es" ? drumInfo.esName : drumInfo.name;
+      }
+
+      emitMidiMessage({
+        typeLabel: "Note On",
+        description: `Note On | Ch ${state.channel} | Note ${note} (${noteLabel}) | Vel ${state.velocity}`,
+        bytes: [0x90 | chNibble, note, state.velocity],
+        data1Meaning: `Note Number: ${note} (${noteLabel})`,
+        data2Meaning: `Velocity: ${state.velocity}`
+      });
+    }
+
+    function handleNoteOff(note) {
+      const keyEl = document.querySelector(`[data-note="${note}"]`);
+      if (keyEl) keyEl.classList.remove("active");
+
+      if (state.channel !== 10) {
+        if (state.sustain) {
+          state.sustainedNotes.add(note);
+        } else {
+          stopSynthNote(note, false);
+        }
+      }
+
+      const chNibble = state.channel - 1;
+      const activeNotes = getActiveKeyboardNotes();
+      const noteInfo = activeNotes.find(k => k.note === note);
+      const drumInfo = GM_DRUMS.find(d => d.note === note);
+      let noteLabel = noteInfo ? noteInfo.name : `Note ${note}`;
+      if (state.channel === 10 && drumInfo) {
+        noteLabel = state.lang === "es" ? drumInfo.esName : drumInfo.name;
+      }
+
+      emitMidiMessage({
+        typeLabel: "Note Off",
+        description: `Note Off | Ch ${state.channel} | Note ${note} (${noteLabel}) | Vel 0`,
+        bytes: [0x80 | chNibble, note, 0],
+        data1Meaning: `Note Number: ${note} (${noteLabel})`,
+        data2Meaning: `Release Velocity: 0`
+      });
+    }
+
+    // =========================================================================
+    // 6. UI INITIALIZATION & EVENT BINDINGS
+    // =========================================================================
+    function initSelectors() {
+      const chSelect = document.getElementById("midi-channel-select");
+      chSelect.innerHTML = "";
+      for (let ch = 1; ch <= 16; ch++) {
+        const opt = document.createElement("option");
+        opt.value = ch;
+        opt.textContent = ch === 10
+          ? (state.lang === "es" ? "Canal 10 — Percusión General MIDI" : "Channel 10 — General MIDI Percussion")
+          : (state.lang === "es" ? `Canal ${ch}` : `Channel ${ch}`);
+        if (ch === state.channel) opt.selected = true;
+        chSelect.appendChild(opt);
+      }
+
+      const progSelect = document.getElementById("gm-program-select");
+      progSelect.innerHTML = "";
+      GM_PROGRAMS.forEach((p, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `#${p.prog1} (0x${p.prog0.toString(16).toUpperCase().padStart(2, "0")}) — ${p.name} [${p.family}]`;
+        if (idx === state.programIndex) opt.selected = true;
+        progSelect.appendChild(opt);
+      });
+    }
+
+    function buildKeyboardAndPads() {
+      const piano = document.getElementById("piano-keyboard");
+      piano.innerHTML = "";
+
+      const whiteRow = document.createElement("div");
+      whiteRow.className = "white-keys-row";
+      const activeNotes = getActiveKeyboardNotes();
+
+      activeNotes.forEach((k) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.note = k.note;
+        btn.setAttribute("aria-label", `${k.name}${k.isMiddleC ? " Middle C" : ""}, MIDI Note ${k.note}, Key ${k.keyChar}`);
+
+        const keyBadgeColor = k.row === "upper"
+          ? "bg-[#EBF3FF] text-[#0056D2] border border-[#BFDBFE]"
+          : "bg-slate-200/90 text-slate-800";
+
+        if (!k.isBlack) {
+          btn.className = "white-key";
+          btn.innerHTML = `
+            ${k.isMiddleC ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#0056D2] text-white mb-1">Mid C</span>` : ""}
+            <span class="text-xs font-bold">${k.name}</span>
+            <span class="mono text-[10px] text-[#4B5563]">${k.note}</span>
+            <span class="mt-1 text-[10px] font-bold px-1.5 rounded ${keyBadgeColor}">${k.keyChar}</span>
+          `;
+          whiteRow.appendChild(btn);
+        } else {
+          btn.className = "black-key";
+          btn.style.left = `${k.leftPct}%`;
+          btn.innerHTML = `
+            <span class="text-[10px] font-bold">${k.name}</span>
+            <span class="mono text-[9px] text-slate-300">${k.note}</span>
+            <span class="mt-0.5 text-[9px] font-bold px-1 rounded ${k.row === "upper" ? "bg-[#0056D2] text-white" : "bg-slate-700 text-slate-200"}">${k.keyChar}</span>
+          `;
+          piano.appendChild(btn);
+        }
+
+        // Pointer / Touch events
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          btn.setPointerCapture(e.pointerId);
+          handleNoteOn(k.note);
+        });
+        btn.addEventListener("pointerup", () => handleNoteOff(k.note));
+        btn.addEventListener("pointercancel", () => handleNoteOff(k.note));
+
+        // Keyboard Enter/Space activation when focused on a piano key
+        btn.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.repeat) {
+            e.preventDefault();
+            handleNoteOn(k.note);
+          }
+        });
+        btn.addEventListener("keyup", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleNoteOff(k.note);
+          }
+        });
+      });
+
+      piano.prepend(whiteRow);
+
+      // Update Octave Shift Indicator
+      const lowName = activeNotes[0].name;
+      const highName = activeNotes[activeNotes.length - 1].name;
+      const octPrefix = state.lang === "es" ? "Oct" : "Oct";
+      const shiftLabel = state.octaveShift > 0 ? `+${state.octaveShift}` : `${state.octaveShift}`;
+      document.getElementById("oct-display").textContent = `${octPrefix} ${shiftLabel} (${lowName}–${highName})`;
+
+      // Build Channel 10 Drum Pads
+      const drumGrid = document.getElementById("drum-pads-grid");
+      drumGrid.innerHTML = "";
+      GM_DRUMS.forEach((d) => {
+        const pad = document.createElement("button");
+        pad.type = "button";
+        pad.dataset.note = d.note;
+        const label = state.lang === "es" ? d.esName : d.name;
+        pad.setAttribute("aria-label", `${label}, Channel 10 MIDI Note ${d.note}`);
+        pad.className = "drum-pad p-3.5 rounded-xl border-2 border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0056D2] text-left flex flex-col justify-between min-h-[104px] cursor-pointer";
+        pad.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="mono text-xs font-bold px-2 py-0.5 rounded bg-[#EBF3FF] text-[#0056D2]">Note ${d.note}</span>
+            <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Key ${d.keyHint}</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-xs sm:text-sm font-bold text-[#1F2937] leading-snug">${label}</div>
+            <div class="pad-sub mono text-[11px] text-[#4B5563] mt-0.5">${toHex(d.note)} · Ch 10</div>
+          </div>
+        `;
+        pad.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          handleNoteOn(d.note);
+        });
+        pad.addEventListener("pointerup", () => handleNoteOff(d.note));
+        drumGrid.appendChild(pad);
+      });
+    }
+
+    function updateChannelView() {
+      const t = I18N[state.lang];
+      const badge = document.getElementById("channel-mode-badge");
+      const kbContainer = document.getElementById("keyboard-container");
+      const drumContainer = document.getElementById("drum-container");
+      const octGroup = document.getElementById("octave-shift-group");
+      const perfSub = document.getElementById("perf-instructions");
+      const progHint = document.getElementById("program-hint-text");
+
+      if (state.channel === 10) {
+        badge.innerHTML = t.percussionModeBadge;
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300";
+        kbContainer.classList.add("hidden");
+        drumContainer.classList.remove("hidden");
+        octGroup.classList.add("hidden");
+        perfSub.innerHTML = t.perfSubDrum;
+        progHint.innerHTML = t.hintProgramCh10;
+      } else {
+        badge.innerHTML = t.melodicModeBadge.replace("{ch}", state.channel);
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3FF] text-[#0056D2] border border-[#BFDBFE]";
+        kbContainer.classList.remove("hidden");
+        drumContainer.classList.add("hidden");
+        octGroup.classList.remove("hidden");
+        perfSub.innerHTML = t.perfSubMelodic;
+        progHint.innerHTML = t.hintProgram;
+      }
+    }
+
+    function applyLanguage(lang) {
+      state.lang = lang;
+      const t = I18N[lang];
+
+      document.getElementById("lang-en").className = lang === "en"
+        ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-[#0056D2] text-white transition"
+        : "px-3 py-1.5 text-xs font-semibold rounded-md text-[#374151] hover:bg-white transition";
+      document.getElementById("lang-en").setAttribute("aria-pressed", lang === "en");
+
+      document.getElementById("lang-es").className = lang === "es"
+        ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-[#0056D2] text-white transition"
+        : "px-3 py-1.5 text-xs font-semibold rounded-md text-[#374151] hover:bg-white transition";
+      document.getElementById("lang-es").setAttribute("aria-pressed", lang === "es");
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.innerHTML = t[key];
+      });
+
+      updateAudioToggleUI();
+      initSelectors();
+      buildKeyboardAndPads();
+      updateChannelView();
+    }
+
+    function updateAudioToggleUI() {
+      const t = I18N[state.lang];
+      const btn = document.getElementById("audio-toggle-btn");
+      const dot = document.getElementById("audio-status-dot");
+      const label = document.getElementById("audio-toggle-label");
+
+      btn.setAttribute("aria-pressed", state.audioEnabled);
+      if (state.audioEnabled) {
+        btn.className = "inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm border transition shadow-sm bg-[#0056D2] hover:bg-[#00419E] text-white border-[#00419E]";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-300 ring-2 ring-emerald-200/50";
+        label.textContent = t.audioOn;
+      } else {
+        btn.className = "inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm border transition shadow-sm bg-slate-700 hover:bg-slate-800 text-white border-slate-800";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
+        label.textContent = t.audioOff;
+      }
+    }
+
+    function toggleAudioEngine() {
+      state.audioEnabled = !state.audioEnabled;
+      if (!state.audioEnabled) {
+        panicAllNotesOff();
+      } else {
+        ensureAudioContext();
+      }
+      updateAudioToggleUI();
+      announceToScreenReader(state.audioEnabled ? I18N[state.lang].audioOn : I18N[state.lang].audioOff);
+    }
+
+    // Bind Controls
+    document.getElementById("audio-toggle-btn").addEventListener("click", toggleAudioEngine);
+    document.getElementById("lang-en").addEventListener("click", () => applyLanguage("en"));
+    document.getElementById("lang-es").addEventListener("click", () => applyLanguage("es"));
+    document.getElementById("panic-btn").addEventListener("click", panicAllNotesOff);
+
+    document.getElementById("oct-down-btn").addEventListener("click", () => {
+      if (state.octaveShift > -1) {
+        panicAllNotesOff();
+        state.octaveShift -= 1;
+        buildKeyboardAndPads();
+      }
+    });
+
+    document.getElementById("oct-up-btn").addEventListener("click", () => {
+      if (state.octaveShift < 1) {
+        panicAllNotesOff();
+        state.octaveShift += 1;
+        buildKeyboardAndPads();
+      }
+    });
+
+    document.getElementById("midi-channel-select").addEventListener("change", (e) => {
+      panicAllNotesOff();
+      state.channel = parseInt(e.target.value, 10);
+      updateChannelView();
+      announceToScreenReader(`MIDI Channel ${state.channel}`);
+      e.target.blur(); // Return keyboard control immediately after selecting
+    });
+
+    document.getElementById("gm-program-select").addEventListener("change", (e) => {
+      state.programIndex = parseInt(e.target.value, 10);
+      const patch = GM_PROGRAMS[state.programIndex];
+      const chNibble = state.channel - 1;
+      emitMidiMessage({
+        typeLabel: "Program Change",
+        description: `Program Change | Ch ${state.channel} | #${patch.prog1} ${patch.name}`,
+        bytes: [0xC0 | chNibble, patch.prog0],
+        data1Meaning: `Program #${patch.prog1} (0-based: ${patch.prog0}) — ${patch.name}`,
+        data2Meaning: ""
+      });
+      e.target.blur(); // Return keyboard control immediately after selecting
+    });
+
+    document.getElementById("sustain-btn").addEventListener("click", () => {
+      state.sustain = !state.sustain;
+      const val = state.sustain ? 127 : 0;
+      const btn = document.getElementById("sustain-btn");
+      const text = document.getElementById("sustain-state-text");
+      const ind = document.getElementById("sustain-indicator");
+
+      btn.setAttribute("aria-pressed", state.sustain);
+      text.textContent = state.sustain ? `ON (Val: 127)` : `OFF (Val: 0)`;
+      ind.className = state.sustain ? "w-3 h-3 rounded-full bg-[#0056D2]" : "w-3 h-3 rounded-full bg-slate-300";
+
+      if (!state.sustain) {
+        state.sustainedNotes.forEach((n) => stopSynthNote(n, false));
+        state.sustainedNotes.clear();
+      }
+
+      const chNibble = state.channel - 1;
+      emitMidiMessage({
+        typeLabel: "Control Change",
+        description: `Control Change | Ch ${state.channel} | CC 64 (Sustain) = ${val}`,
+        bytes: [0xB0 | chNibble, 64, val],
+        data1Meaning: "Controller #64 (Sustain Pedal)",
+        data2Meaning: `Value: ${val} (${state.sustain ? "Pedal Held" : "Pedal Released"})`
+      });
+    });
+
+    document.getElementById("velocity-slider").addEventListener("input", (e) => {
+      state.velocity = parseInt(e.target.value, 10);
+      document.getElementById("velocity-val").textContent = `${state.velocity} (${toHex(state.velocity)})`;
+      updateLiveVoicesPitchAndMod();
+    });
+
+    document.getElementById("pitchbend-slider").addEventListener("input", (e) => {
+      state.pitchBend = parseInt(e.target.value, 10);
+      document.getElementById("pitchbend-val").textContent = state.pitchBend > 0 ? `+${state.pitchBend}` : `${state.pitchBend}`;
+      updateLiveVoicesPitchAndMod();
+
+      // Convert signed -8192..8191 to 14-bit unsigned 0..16383 (LSB + MSB)
+      const unsigned14 = state.pitchBend + 8192;
+      const lsb = unsigned14 & 0x7F;
+      const msb = (unsigned14 >> 7) & 0x7F;
+      const chNibble = state.channel - 1;
+
+      emitMidiMessage({
+        typeLabel: "Pitch Bend",
+        description: `Pitch Bend | Ch ${state.channel} | Value ${state.pitchBend}`,
+        bytes: [0xE0 | chNibble, lsb, msb],
+        data1Meaning: `14-Bit LSB (Fine): ${lsb}`,
+        data2Meaning: `14-Bit MSB (Coarse): ${msb}`
+      });
+    });
+
+    document.getElementById("pitchbend-reset").addEventListener("click", () => {
+      const slider = document.getElementById("pitchbend-slider");
+      slider.value = 0;
+      slider.dispatchEvent(new Event("input"));
+    });
+
+    document.getElementById("modwheel-slider").addEventListener("input", (e) => {
+      state.modWheel = parseInt(e.target.value, 10);
+      document.getElementById("modwheel-val").textContent = `${state.modWheel} (${toHex(state.modWheel)})`;
+      updateLiveVoicesPitchAndMod();
+
+      const chNibble = state.channel - 1;
+      emitMidiMessage({
+        typeLabel: "Control Change",
+        description: `Control Change | Ch ${state.channel} | CC 1 (Mod Wheel) = ${state.modWheel}`,
+        bytes: [0xB0 | chNibble, 1, state.modWheel],
+        data1Meaning: "Controller #1 (Modulation Wheel)",
+        data2Meaning: `Modulation Depth: ${state.modWheel}`
+      });
+    });
+
+    document.getElementById("timbre-slider").addEventListener("input", (e) => {
+      state.timbre = parseInt(e.target.value, 10);
+      document.getElementById("timbre-val").textContent = `${state.timbre} (${toHex(state.timbre)})`;
+      updateLiveVoicesPitchAndMod();
+
+      const chNibble = state.channel - 1;
+      emitMidiMessage({
+        typeLabel: "Control Change",
+        description: `Control Change | Ch ${state.channel} | CC 74 (Timbre/Brightness) = ${state.timbre}`,
+        bytes: [0xB0 | chNibble, 74, state.timbre],
+        data1Meaning: "Controller #74 (Brightness / Timbre)",
+        data2Meaning: `Filter Cutoff Value: ${state.timbre}`
+      });
+    });
+
+    document.getElementById("clear-log-btn").addEventListener("click", () => {
+      const logContainer = document.getElementById("midi-log-container");
+      logContainer.innerHTML = `<div class="log-placeholder p-4 text-xs text-[#4B5563] text-center">${I18N[state.lang].logCleared}</div>`;
+    });
+
+    // Release focus from range sliders on pointer release so QWERTY keys respond immediately
+    document.querySelectorAll('input[type="range"]').forEach((slider) => {
+      slider.addEventListener("pointerup", () => slider.blur());
+      slider.addEventListener("mouseup", () => slider.blur());
+    });
+
+    // Global Computer Keyboard Support (Spacebar Audio Toggle + Physical e.code Two-Row QWERTY)
+    const heldCodeToNote = new Map();
+    window.addEventListener("keydown", (e) => {
+      const active = document.activeElement;
+      const isTextInput =
+        active &&
+        (active.tagName === "TEXTAREA" ||
+          (active.tagName === "INPUT" &&
+            !["range", "button", "checkbox", "radio"].includes(active.type)));
+      if (isTextInput) return;
+
+      // WCAG 2.1 Spacebar shortcut to toggle Audio ON/OFF
+      if (e.code === "Space") {
+        if (active && active.tagName === "BUTTON" && active.id !== "audio-toggle-btn") {
+          return;
+        }
+        e.preventDefault();
+        if (!e.repeat) toggleAudioEngine();
+        return;
+      }
+
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const code = e.code;
+
+      if (state.channel === 10) {
+        const drum = GM_DRUMS.find(d => d.code === code);
+        if (drum && !heldCodeToNote.has(code)) {
+          if (active && active.tagName === "SELECT") active.blur();
+          heldCodeToNote.set(code, drum.note);
+          handleNoteOn(drum.note);
+        }
+      } else {
+        const activeNotes = getActiveKeyboardNotes();
+        const kObj = activeNotes.find(k => k.code === code);
+        if (kObj && !heldCodeToNote.has(code)) {
+          if (active && active.tagName === "SELECT") active.blur();
+          heldCodeToNote.set(code, kObj.note);
+          handleNoteOn(kObj.note);
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const code = e.code;
+      if (!heldCodeToNote.has(code)) return;
+      const note = heldCodeToNote.get(code);
+      heldCodeToNote.delete(code);
+      handleNoteOff(note);
+    });
+
+    // Boot Initial State
+    window.addEventListener("DOMContentLoaded", () => {
+      initSelectors();
+      buildKeyboardAndPads();
+      updateChannelView();
+
+      // Seed initial Middle C (Note 60) inspection state so learners see a live example right away
+      emitMidiMessage({
+        typeLabel: "Note On",
+        description: "Ready · Example: Note On | Ch 1 | Note 60 (C4 / Middle C) | Vel 100",
+        bytes: [0x90, 0x3C, 0x64],
+        data1Meaning: "Note Number: 60 (C4 / Middle C)",
+        data2Meaning: "Velocity: 100"
+      });
+    });
+  </script>
+</body>
+</html>
